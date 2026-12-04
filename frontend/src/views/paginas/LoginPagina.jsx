@@ -74,8 +74,12 @@ const LoginPagina = () => {
         </form>
 
         <div className="dica-acesso-admin">
-          Acesso Admin padrão: <strong>admin@loja3d.com</strong> /{' '}
-          <strong>123456</strong>
+          <div>
+            <strong>Admin:</strong> admin@loja3d.com / 123456
+          </div>
+          <div>
+            <strong>Cliente:</strong> cliente@loja3d.com / 123456
+          </div>
         </div>
 
         <div className="rodape-login">

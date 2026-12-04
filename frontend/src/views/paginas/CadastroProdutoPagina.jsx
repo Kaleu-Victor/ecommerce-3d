@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   buscarProdutos,
   criarProduto,
   removerProduto,
 } from '../../controllers/produtoController';
+import { buscarUsuario } from '../../controllers/usuarioController';
 import './CadastroProdutoPagina.css';
 
 const formularioInicial = {
@@ -26,13 +28,26 @@ const formularioInicial = {
 };
 
 const CadastroProdutoPagina = () => {
+  const [usuario, setUsuario] = useState(() => buscarUsuario());
   const [formulario, setFormulario] = useState(formularioInicial);
   const [produtos, setProdutos] = useState([]);
   const [salvando, setSalvando] = useState(false);
   const [mensagem, setMensagem] = useState('');
   const [erro, setErro] = useState('');
 
+  const ehAdmin = Boolean(usuario && usuario.perfil === 'ADMIN');
+
   useEffect(() => {
+    const atualizarUsuario = () => setUsuario(buscarUsuario());
+    window.addEventListener('usuarioAtualizado', atualizarUsuario);
+    return () => {
+      window.removeEventListener('usuarioAtualizado', atualizarUsuario);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!ehAdmin) return;
+
     let ativo = true;
 
     const carregarProdutos = async () => {
@@ -46,7 +61,7 @@ const CadastroProdutoPagina = () => {
     return () => {
       ativo = false;
     };
-  }, []);
+  }, [ehAdmin]);
 
   const alterarCampo = (e) => {
     const { name, value, type, checked } = e.target;
@@ -155,6 +170,48 @@ const CadastroProdutoPagina = () => {
       style: 'currency',
       currency: 'BRL',
     });
+
+  // Proteção de rota: bloqueia o formulário se não estiver logado ou se não for ADMIN
+  if (!ehAdmin) {
+    return (
+      <div className="pagina-produtos-admin">
+        <section className="acesso-restrito-card" role="alert">
+          <div className="acesso-restrito-icone" aria-hidden="true">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+          </div>
+          <span className="etiqueta-admin">PERMISSÃO NECESSÁRIA</span>
+          <h1>Acesso restrito a administradores</h1>
+          <p>
+            {usuario
+              ? `Sua conta (${usuario.email}) possui perfil de Cliente e não tem permissão para cadastrar ou excluir produtos do catálogo.`
+              : 'Você precisa estar autenticado com uma conta de Administrador para acessar o gerenciamento de produtos.'}
+          </p>
+          <div className="acesso-restrito-acoes">
+            <Link to="/" className="botao-salvar-produto">
+              Voltar à loja
+            </Link>
+            {!usuario && (
+              <Link to="/login" className="botao-limpar">
+                Fazer login
+              </Link>
+            )}
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="pagina-produtos-admin">

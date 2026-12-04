@@ -260,6 +260,37 @@
   border-color: var(--danger-border);
 }
 
+.perfil-deslogado {
+  max-width: 500px;
+  margin: 3.5rem auto;
+  padding: 2.5rem 2rem;
+  text-align: center;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.perfil-deslogado h1 {
+  font-size: 1.5rem;
+}
+
+.perfil-deslogado p {
+  color: var(--text-secondary);
+  font-size: 0.925rem;
+}
+
+.perfil-deslogado-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
 @media (max-width: 768px) {
   .perfil-grid {
     grid-template-columns: 1fr;

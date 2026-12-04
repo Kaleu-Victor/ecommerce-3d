@@ -51,8 +51,8 @@ const CarrinhoPagina = () => {
     try {
       const usuarioAtual = buscarUsuario();
       const resultado = await criarPedido({
-        nomeCliente: usuarioAtual.nome,
-        emailCliente: usuarioAtual.email,
+        nomeCliente: usuarioAtual?.nome || 'Cliente Visitante',
+        emailCliente: usuarioAtual?.email || 'visitante@loja3d.com',
         itensCarrinho: itens,
       });
 

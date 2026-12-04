@@ -2,6 +2,9 @@ import {
   obterUsuario,
   salvarUsuario,
   limparUsuario,
+  obterUsuariosLocais,
+  salvarUsuariosLocais,
+  normalizarUsuario,
 } from '../models/UsuarioModel.js';
 
 const API_BASE_URL = 'http://localhost:8080/api/usuarios';
@@ -25,14 +28,22 @@ const requisitarApi = async (url, opcoes = {}) => {
 };
 
 /**
- * Retorna imediatamente os dados do usuário da sessão atual.
+ * Retorna os dados do usuário logado na sessão atual (ou null se deslogado).
  */
 export const buscarUsuario = () => {
   return obterUsuario();
 };
 
 /**
- * Autentica o usuário via POST /api/usuarios/login com fallback local se o backend estiver offline.
+ * Verifica se há usuário autenticado com perfil ADMIN.
+ */
+export const usuarioEhAdmin = (usuario = obterUsuario()) => {
+  return Boolean(usuario && usuario.perfil === 'ADMIN');
+};
+
+/**
+ * Autentica o usuário via POST /api/usuarios/login.
+ * Em caso de backend offline, valida contra a base local (admin@loja3d.com e cliente@loja3d.com).
  */
 export const autenticarUsuario = async ({ email, senha }) => {
   const emailFormatado = (email || '').trim().toLowerCase();
@@ -71,24 +82,37 @@ export const autenticarUsuario = async ({ email, senha }) => {
     };
   } catch {
     // Fallback inteligente caso o backend Spring Boot não esteja rodando
-    const ehAdmin = emailFormatado === 'admin@loja3d.com' && senha === '123456';
-    const usuarioDemo = salvarUsuario({
-      id: ehAdmin ? 1 : Date.now(),
-      nome: ehAdmin ? 'Administrador 3DStore' : emailFormatado.split('@')[0],
-      email: emailFormatado,
-      perfil: ehAdmin ? 'ADMIN' : 'CLIENTE',
-    });
+    const usuariosLocais = obterUsuariosLocais();
+    const encontrado = usuariosLocais.find(
+      (u) => u.email.toLowerCase() === emailFormatado
+    );
+
+    if (encontrado) {
+      if (encontrado.senha !== senha) {
+        return {
+          sucesso: false,
+          mensagem: 'E-mail ou senha inválidos.',
+        };
+      }
+
+      const usuarioSalvo = salvarUsuario(encontrado);
+      return {
+        sucesso: true,
+        origem: 'mock',
+        usuario: usuarioSalvo,
+      };
+    }
 
     return {
-      sucesso: true,
-      origem: 'mock',
-      usuario: usuarioDemo,
+      sucesso: false,
+      mensagem:
+        'E-mail ou senha inválidos. Use admin@loja3d.com ou cliente@loja3d.com (senha: 123456) ou crie uma conta.',
     };
   }
 };
 
 /**
- * Cadastra um novo usuário via POST /api/usuarios/cadastro com fallback local.
+ * Cadastra um novo usuário CLIENTE via POST /api/usuarios/cadastro com fallback local.
  */
 export const cadastrarUsuario = async ({
   nome,
@@ -128,31 +152,54 @@ export const cadastrarUsuario = async ({
     return {
       sucesso: true,
       origem: 'api',
-      usuario: criado,
+      usuario: normalizarUsuario(criado),
     };
   } catch {
-    // Fallback local
-    const usuarioLocal = salvarUsuario({
+    // Fallback local: registra o novo cliente na base offline para permitir login em seguida
+    const usuariosLocais = obterUsuariosLocais();
+    const jaExiste = usuariosLocais.some(
+      (u) => u.email.toLowerCase() === emailFormatado
+    );
+
+    if (jaExiste) {
+      return {
+        sucesso: false,
+        mensagem: 'Já existe uma conta cadastrada com este e-mail.',
+      };
+    }
+
+    const novoUsuarioLocal = {
       id: Date.now(),
       nome: nomeFormatado,
       email: emailFormatado,
-      endereco,
-      telefone,
+      senha,
+      endereco: (endereco || '').trim(),
+      telefone: (telefone || '').trim(),
       perfil: 'CLIENTE',
-    });
+    };
+
+    salvarUsuariosLocais([...usuariosLocais, novoUsuarioLocal]);
 
     return {
       sucesso: true,
       origem: 'mock',
-      usuario: usuarioLocal,
+      usuario: normalizarUsuario(novoUsuarioLocal),
     };
   }
 };
 
 /**
- * Atualiza nome e e-mail do usuário via PUT /api/usuarios/{id} com fallback local.
+ * Atualiza nome e e-mail do usuário autenticado via PUT /api/usuarios/{id} com fallback local.
  */
 export const atualizarUsuario = async ({ nome, email }) => {
+  const usuarioAtual = obterUsuario();
+  if (!usuarioAtual) {
+    return {
+      sucesso: false,
+      mensagem: 'Você precisa estar logado para atualizar seu perfil.',
+    };
+  }
+
   const nomeFormatado = (nome || '').trim();
   const emailFormatado = (email || '').trim().toLowerCase();
 
@@ -177,8 +224,6 @@ export const atualizarUsuario = async ({ nome, email }) => {
       mensagem: 'Digite um e-mail válido.',
     };
   }
-
-  const usuarioAtual = obterUsuario();
 
   try {
     const resposta = await requisitarApi(`${API_BASE_URL}/${usuarioAtual.id}`, {
@@ -206,7 +251,15 @@ export const atualizarUsuario = async ({ nome, email }) => {
       usuario,
     };
   } catch {
+    const usuariosLocais = obterUsuariosLocais().map((u) =>
+      u.id === usuarioAtual.id
+        ? { ...u, nome: nomeFormatado, email: emailFormatado }
+        : u
+    );
+    salvarUsuariosLocais(usuariosLocais);
+
     const usuario = salvarUsuario({
+      ...usuarioAtual,
       nome: nomeFormatado,
       email: emailFormatado,
     });
@@ -220,13 +273,21 @@ export const atualizarUsuario = async ({ nome, email }) => {
 };
 
 /**
- * Altera a senha do usuário via PATCH /api/usuarios/{id}/senha com fallback local.
+ * Altera a senha do usuário autenticado via PATCH /api/usuarios/{id}/senha com fallback local.
  */
 export const alterarSenha = async ({
   senhaAtual,
   novaSenha,
   confirmarSenha,
 }) => {
+  const usuarioAtual = obterUsuario();
+  if (!usuarioAtual) {
+    return {
+      sucesso: false,
+      mensagem: 'Você precisa estar logado para alterar sua senha.',
+    };
+  }
+
   if (!senhaAtual || !novaSenha || !confirmarSenha) {
     return {
       sucesso: false,
@@ -255,8 +316,6 @@ export const alterarSenha = async ({
     };
   }
 
-  const usuarioAtual = obterUsuario();
-
   try {
     const resposta = await requisitarApi(
       `${API_BASE_URL}/${usuarioAtual.id}/senha`,
@@ -282,9 +341,24 @@ export const alterarSenha = async ({
       mensagem: 'Senha alterada com sucesso no servidor.',
     };
   } catch {
+    const usuariosLocais = obterUsuariosLocais();
+    const existente = usuariosLocais.find((u) => u.id === usuarioAtual.id);
+
+    if (existente && existente.senha !== senhaAtual) {
+      return {
+        sucesso: false,
+        mensagem: 'A senha atual informada está incorreta.',
+      };
+    }
+
+    const atualizados = usuariosLocais.map((u) =>
+      u.id === usuarioAtual.id ? { ...u, senha: novaSenha } : u
+    );
+    salvarUsuariosLocais(atualizados);
+
     return {
       sucesso: true,
-      mensagem: 'Validação concluída! Senha atualizada em modo de demonstração local.',
+      mensagem: 'Senha alterada localmente (modo offline).',
     };
   }
 };

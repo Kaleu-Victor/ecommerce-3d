@@ -42,6 +42,7 @@ public class InicializadorDados implements CommandLineRunner {
     public void run(String... args) {
         semearProdutos();
         semearUsuarioAdmin();
+        semearUsuarioCliente();
         semearPedidoExemplo();
     }
 
@@ -131,6 +132,24 @@ public class InicializadorDados implements CommandLineRunner {
 
         usuarioRepositorio.save(admin);
         System.out.println("[3DStore] Usuário administrador padrão criado (admin@loja3d.com / 123456).");
+    }
+
+    private void semearUsuarioCliente() {
+        if (usuarioRepositorio.existsByEmailIgnoreCase("cliente@loja3d.com")) {
+            return;
+        }
+
+        Usuario cliente = new Usuario(
+                "Cliente Teste",
+                "cliente@loja3d.com",
+                "123456",
+                PerfilUsuario.CLIENTE
+        );
+        cliente.setTelefone("(11) 98888-0000");
+        cliente.setEndereco("Rua das Impressoras 3D, 100");
+
+        usuarioRepositorio.save(cliente);
+        System.out.println("[3DStore] Usuário cliente padrão criado (cliente@loja3d.com / 123456).");
     }
 
     private void semearPedidoExemplo() {

@@ -4,6 +4,7 @@ import {
   buscarPedidoPorId,
   atualizarStatusPedido,
 } from '../../controllers/pedidoController';
+import { buscarUsuario } from '../../controllers/usuarioController';
 import { ORDEM_STATUS } from '../../models/PedidoModel';
 import './VisualizacaoPedido.css';
 
@@ -16,9 +17,20 @@ const ROTULOS_STATUS = {
 
 const VisualizacaoPedido = () => {
   const { id } = useParams();
+  const [usuario, setUsuario] = useState(() => buscarUsuario());
   const [pedido, setPedido] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
+
+  const ehAdmin = Boolean(usuario && usuario.perfil === 'ADMIN');
+
+  useEffect(() => {
+    const atualizarUsuario = () => setUsuario(buscarUsuario());
+    window.addEventListener('usuarioAtualizado', atualizarUsuario);
+    return () => {
+      window.removeEventListener('usuarioAtualizado', atualizarUsuario);
+    };
+  }, []);
 
   useEffect(() => {
     let ativo = true;
@@ -144,7 +156,7 @@ const VisualizacaoPedido = () => {
       <section className="linha-tempo-producao">
         <div className="linha-tempo-cabecalho">
           <h3>Fila de Produção 3D</h3>
-          {!finalizado && (
+          {ehAdmin && !finalizado && (
             <button
               type="button"
               className="btn-avancar-status"

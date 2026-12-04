@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { obterQuantidadeTotal } from '../../controllers/carrinhoController';
-import { buscarUsuario } from '../../controllers/usuarioController';
+import {
+  buscarUsuario,
+  encerrarSessao,
+} from '../../controllers/usuarioController';
 import './BarraNavegacao.css';
 
 const BarraNavegacao = () => {
@@ -33,8 +36,22 @@ const BarraNavegacao = () => {
     }
   };
 
-  const ehAdmin = usuario?.perfil === 'ADMIN' || usuario?.tipo === 'ADMINISTRADOR';
+  const aoSair = () => {
+    encerrarSessao();
+    navigate('/');
+  };
+
+  // Controle de acesso: o botão de Painel Admin só aparece para usuários logados com perfil ADMIN
+  const estaLogado = Boolean(usuario);
+  const ehAdmin = Boolean(usuario && usuario.perfil === 'ADMIN');
+  const primeiroNome = usuario?.nome ? usuario.nome.trim().split(/\s+/)[0] : '';
+
   const rotaAtiva = (caminho) => (location.pathname === caminho ? 'ativo' : '');
+  const rotaAdminAtiva =
+    location.pathname.startsWith('/admin') ||
+    location.pathname === '/cadastro-produto'
+      ? 'ativo'
+      : '';
 
   return (
     <header className="barra-navegacao">
@@ -81,7 +98,10 @@ const BarraNavegacao = () => {
             </Link>
           </li>
           <li>
-            <Link to="/carrinho" className={`link-carrinho ${rotaAtiva('/carrinho')}`}>
+            <Link
+              to="/carrinho"
+              className={`link-carrinho ${rotaAtiva('/carrinho')}`}
+            >
               Carrinho
               <span className={`badge ${qtdCarrinho > 0 ? 'com-itens' : ''}`}>
                 {qtdCarrinho}
@@ -96,26 +116,41 @@ const BarraNavegacao = () => {
               Pedidos
             </Link>
           </li>
+
           {ehAdmin && (
             <li>
               <Link
                 to="/admin/produtos/novo"
-                className={`link-admin ${rotaAtiva('/admin/produtos/novo')}`}
+                className={`link-admin ${rotaAdminAtiva}`}
               >
-                Admin
+                Painel Admin
               </Link>
             </li>
           )}
-          <li>
-            <Link to="/perfil" className={rotaAtiva('/perfil')}>
-              Perfil
-            </Link>
-          </li>
-          <li>
-            <Link to="/login" className="btn-entrar">
-              Entrar
-            </Link>
-          </li>
+
+          {estaLogado ? (
+            <>
+              <li>
+                <Link to="/perfil" className={`link-usuario ${rotaAtiva('/perfil')}`}>
+                  <span>{primeiroNome}</span>
+                  <span className={`tag-perfil ${ehAdmin ? 'admin' : 'cliente'}`}>
+                    {ehAdmin ? 'Admin' : 'Cliente'}
+                  </span>
+                </Link>
+              </li>
+              <li>
+                <button type="button" onClick={aoSair} className="btn-sair">
+                  Sair
+                </button>
+              </li>
+            </>
+          ) : (
+            <li>
+              <Link to="/login" className="btn-entrar">
+                Entrar
+              </Link>
+            </li>
+          )}
         </ul>
       </div>
     </header>

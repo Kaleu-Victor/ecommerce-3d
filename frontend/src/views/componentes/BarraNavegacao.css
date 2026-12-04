@@ -192,6 +192,54 @@
   color: #ffffff !important;
 }
 
+.link-usuario {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.tag-perfil {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.tag-perfil.admin {
+  background-color: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
+}
+
+.tag-perfil.cliente {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.btn-sair {
+  background-color: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  padding: 0.44rem 0.85rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  margin-left: 0.2rem;
+  transition: all 0.18s ease;
+}
+
+.btn-sair:hover {
+  border-color: var(--danger-border);
+  background-color: var(--danger-soft);
+  color: #fca5a5;
+}
+
 @media (max-width: 1024px) {
   .barra-navegacao-interna {
     flex-wrap: wrap;

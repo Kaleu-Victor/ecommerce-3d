@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   buscarUsuario,
   atualizarUsuario,
   alterarSenha,
+  encerrarSessao,
 } from '../../controllers/usuarioController';
 import './PerfilPagina.css';
 
@@ -30,11 +31,26 @@ const camposSenha = [
 
 const PerfilPagina = () => {
   const [usuario, setUsuario] = useState(() => buscarUsuario());
+  const navigate = useNavigate();
 
   const [dados, setDados] = useState({
-    nome: usuario.nome,
-    email: usuario.email,
+    nome: usuario?.nome || '',
+    email: usuario?.email || '',
   });
+
+  useEffect(() => {
+    const atualizarSessao = () => {
+      const atual = buscarUsuario();
+      setUsuario(atual);
+      if (atual) {
+        setDados({ nome: atual.nome, email: atual.email });
+      }
+    };
+    window.addEventListener('usuarioAtualizado', atualizarSessao);
+    return () => {
+      window.removeEventListener('usuarioAtualizado', atualizarSessao);
+    };
+  }, []);
 
   const [senhas, setSenhas] = useState({
     senhaAtual: '',
@@ -51,8 +67,12 @@ const PerfilPagina = () => {
   const [mensagemPerfil, setMensagemPerfil] = useState(null);
   const [mensagemSenha, setMensagemSenha] = useState(null);
 
-  const administrador =
-    usuario.perfil === 'ADMIN' || usuario.tipo === 'ADMINISTRADOR';
+  const administrador = Boolean(usuario && usuario.perfil === 'ADMIN');
+
+  const aoSair = () => {
+    encerrarSessao();
+    navigate('/login');
+  };
 
   const alternarVisibilidadeSenha = (campo) => {
     setMostrarSenhas((anteriores) => ({
@@ -123,6 +143,28 @@ const PerfilPagina = () => {
     }
   };
 
+  if (!usuario) {
+    return (
+      <div className="pagina-perfil">
+        <section className="perfil-deslogado">
+          <h1>Acesse sua conta</h1>
+          <p>
+            Faça login como Cliente ou Administrador para visualizar e gerenciar
+            os dados do seu perfil.
+          </p>
+          <div className="perfil-deslogado-acoes">
+            <Link to="/login" className="perfil-link-admin">
+              Entrar na conta
+            </Link>
+            <Link to="/" className="perfil-botao-secundario">
+              Voltar ao catálogo
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="pagina-perfil">
       <header className="perfil-cabecalho">
@@ -131,13 +173,20 @@ const PerfilPagina = () => {
           <p>Confira seus dados e gerencie as informações da sua conta.</p>
         </div>
 
-        {administrador && (
-          <div className="perfil-acoes-topo">
+        <div className="perfil-acoes-topo">
+          {administrador && (
             <Link to="/admin/produtos/novo" className="perfil-link-admin">
               Gerenciar Catálogo Admin
             </Link>
-          </div>
-        )}
+          )}
+          <button
+            type="button"
+            className="perfil-botao-secundario"
+            onClick={aoSair}
+          >
+            Sair da conta
+          </button>
+        </div>
       </header>
 
       <section className="perfil-resumo" aria-label="Resumo da conta">

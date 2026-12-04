@@ -27,6 +27,8 @@ function App() {
             <Route path="/perfil" element={<PerfilPagina />} />
             <Route path="/login" element={<LoginPagina />} />
             <Route path="/cadastro" element={<CadastroPagina />} />
+            <Route path="/admin" element={<CadastroProdutoPagina />} />
+            <Route path="/cadastro-produto" element={<CadastroProdutoPagina />} />
             <Route
               path="/admin/produtos/novo"
               element={<CadastroProdutoPagina />}
