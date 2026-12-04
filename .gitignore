@@ -1,3 +1,10 @@
+# Dependências e build do Frontend (Vite / React)
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+
 # Logs
 logs
 *.log
@@ -7,15 +14,19 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# Build do Backend (Maven / Java Spring Boot)
+backend/target/
+*.class
+*.jar
+*.war
+*.ear
+hs_err_pid*
 
-# Editor directories and files
+# Editores e sistema operacional
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
+*.iml
 .DS_Store
 *.suo
 *.ntvs*

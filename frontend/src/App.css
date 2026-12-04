@@ -1,0 +1,20 @@
+.aplicacao {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-primary);
+}
+
+.conteudo-principal {
+  flex: 1;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 2.25rem 1.5rem 4rem;
+}
+
+@media (max-width: 768px) {
+  .conteudo-principal {
+    padding: 1.5rem 1rem 3rem;
+  }
+}
